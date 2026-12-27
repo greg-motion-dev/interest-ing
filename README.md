@@ -38,3 +38,9 @@ Unlike traditional calculators that force you to re-enter data and lose your pro
 * **Deployment:** Vercel
 
 ---
+
+## **Tests**
+* `npm test`: calculations and API routes (Vitest)
+* `npm run test:e2e`: main user flows in a real browser (Playwright). Needs Google Chrome installed.
+
+Tests use a temporary database and fake AI replies, so they never touch real data or use AI quota.
