@@ -36,7 +36,7 @@ export async function PATCH(request, { params }) {
     const body = await request.json();
 
     const updatedScenario = await Scenario.findByIdAndUpdate(id, body, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
 
