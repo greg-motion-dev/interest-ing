@@ -12,6 +12,12 @@ export default function CalculatorLayout() {
 
   return (
     <div className="w-full bg-background text-foreground px-2 py-2 sm:p-4 md:p-8 font-sans transition-colors duration-300">
+      {/* React moves this into <head>, so the tab icon follows the calculator */}
+      <link
+        rel="icon"
+        type="image/svg+xml"
+        href={isSavingsActive ? "/icon-piggybank.svg" : "/icon-percent.svg"}
+      />
       <main className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-4 md:gap-8">
         <section className="w-full h-fit">
           <div className="bg-surface/70 backdrop-blur-xl rounded-2xl md:rounded-3xl p-4 sm:p-6 shadow-xl border border-border-subtle">

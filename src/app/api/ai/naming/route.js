@@ -1,9 +1,28 @@
 import { generateText, Output } from "ai";
 import { google } from "@ai-sdk/google";
 import { z } from "zod";
+import { isRateLimited } from "@/lib/rateLimit";
+
+const inputSchema = z.object({
+  type: z.enum(["compound-interest", "savings-plan"]),
+  startCapital: z.number(),
+  monthlyRate: z.number(),
+  targetAmount: z.number(),
+  duration: z.number(),
+  interestRate: z.number(),
+});
 
 export async function POST(request) {
   try {
+    if (await isRateLimited(request)) {
+      return Response.json({ error: "Too many AI requests" }, { status: 429 });
+    }
+
+    const input = inputSchema.safeParse(await request.json());
+    if (!input.success) {
+      return Response.json({ error: "Invalid input" }, { status: 400 });
+    }
+
     //the entire data featured in a scenario but extracted
     const {
       type,
@@ -12,7 +31,7 @@ export async function POST(request) {
       targetAmount,
       duration,
       interestRate,
-    } = await request.json();
+    } = input.data;
 
     //"title" is the single-string object
     const titleSchema = z.object({
@@ -36,7 +55,7 @@ export async function POST(request) {
       Start Capital: ${startCapital}
       Duration: ${duration} in years
       Interest Rate: ${interestRate}%
-      Monthly Rate/Target Amount: ${monthlyRate || targetAmount}
+      ${type === "savings-plan" ? `Target Amount: ${targetAmount}` : `Monthly Rate: ${monthlyRate}`} €
       Strict rules: Maximum 30 characters including spaces, emojis allowed, no profanity, no quotes, and output only the title.`,
     });
 

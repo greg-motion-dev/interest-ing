@@ -2,6 +2,13 @@ import { generateText, Output } from "ai";
 import { google } from "@ai-sdk/google";
 import { z } from "zod";
 import { NextResponse } from "next/server";
+import { isRateLimited } from "@/lib/rateLimit";
+
+const inputSchema = z.object({
+  finalAmount: z.number(),
+  duration: z.number(),
+  monthlyRate: z.number(),
+});
 
 const budgetHackerSchema = z.object({
   weeklyTarget: z.number().describe("Roughly the monthly rate divided by 4"),
@@ -18,8 +25,15 @@ const budgetHackerSchema = z.object({
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const { finalAmount, duration, monthlyRate } = body;
+    if (await isRateLimited(request)) {
+      return NextResponse.json({ error: "Too many AI requests" }, { status: 429 });
+    }
+
+    const input = inputSchema.safeParse(await request.json());
+    if (!input.success) {
+      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+    }
+    const { finalAmount, duration, monthlyRate } = input.data;
 
     const systemPrompt = `You are a practical, encouraging financial coach for a European audience. You do NOT give financial advice. Write in clear, objective English. Always return valid JSON matching the schema. 
     CRITICAL: For the "icon" field in each hack, you MUST provide a single relevant emoji character (e.g., "☕", "🥗", "🚲", "💡"), NEVER write text words like "coffee" or "utensils".`;
