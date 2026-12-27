@@ -8,6 +8,27 @@ interface ScenarioSaveButtonProps {
   type: CalculatorType;
 }
 
+type NamingInput = Omit<SavedScenario, "_id" | "title">;
+
+// Naming is a bonus: whatever goes wrong here, the scenario must still save.
+async function generateTitle(scenario: NamingInput): Promise<string> {
+  try {
+    const response = await fetch("/api/ai/naming", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(scenario),
+      signal: AbortSignal.timeout(15000),
+    });
+    const { title } = await response.json();
+    if (title) return title;
+  } catch (error) {
+    console.error("AI naming failed, using fallback title", error);
+  }
+  return `${scenario.duration}-Year ${
+    scenario.type === "savings-plan" ? "Savings Goal" : "Compound Interest"
+  }`;
+}
+
 export default function ScenarioSaveButton({ type }: ScenarioSaveButtonProps) {
   const {
     startCapital,
@@ -46,7 +67,11 @@ export default function ScenarioSaveButton({ type }: ScenarioSaveButtonProps) {
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(
+          isUpdating
+            ? payload
+            : { ...payload, title: await generateTitle(payload) },
+        ),
       });
 
       if (response.ok) {
@@ -82,7 +107,7 @@ export default function ScenarioSaveButton({ type }: ScenarioSaveButtonProps) {
         ) : (
           <>
             <SaveIcon className="w-5 h-5" />
-            Save Scenario
+            {isLoading ? "Naming & saving..." : "Save Scenario"}
           </>
         )}
       </button>

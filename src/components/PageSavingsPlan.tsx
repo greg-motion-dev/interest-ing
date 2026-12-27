@@ -98,6 +98,8 @@ export default function PageSavingsPlan() {
       <div className="w-full lg:w-2/3 flex flex-col gap-4 sm:gap-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <ExpandableRateCard
+            // Remount on new inputs so a slow AI reply can't show an outdated plan
+            key={`${targetAmount}-${duration}-${result.requiredMonthlyRate}`}
             label="Required Monthly Rate"
             value={currencyFormatter.format(result.requiredMonthlyRate)}
             valueSize="text-xl lg:text-2xl tracking-tight"
@@ -105,7 +107,6 @@ export default function PageSavingsPlan() {
             finalAmount={targetAmount}
             duration={duration}
             monthlyRate={result.requiredMonthlyRate}
-            totalInterest={totalInterest}
           />
 
           <div className="bg-surface border border-border-subtle p-4 sm:p-6 rounded-2xl flex flex-col justify-between">

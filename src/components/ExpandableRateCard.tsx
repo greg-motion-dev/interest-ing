@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { PiggyBankIcon } from "@/assets/Icons";
 
@@ -21,7 +21,6 @@ interface ExpandableRateCardProps {
   finalAmount: number;
   duration: number;
   monthlyRate: number;
-  totalInterest: number;
 }
 
 export default function ExpandableRateCard({
@@ -32,18 +31,11 @@ export default function ExpandableRateCard({
   finalAmount,
   duration,
   monthlyRate,
-  totalInterest,
 }: ExpandableRateCardProps) {
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [insight, setInsight] = useState<ActionPlanInsight | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isError, setIsError] = useState<boolean>(false);
-
-  useEffect(() => {
-    setIsExpanded(false);
-    setInsight(null);
-    setIsError(false);
-  }, [finalAmount, duration, monthlyRate, totalInterest]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleToggle = async () => {
     const nextExpanded = !isExpanded;
@@ -51,7 +43,7 @@ export default function ExpandableRateCard({
 
     if (nextExpanded && !insight && !isLoading) {
       setIsLoading(true);
-      setIsError(false);
+      setErrorMessage(null);
 
       try {
         const response = await fetch("/api/ai/actionplan", {
@@ -64,22 +56,26 @@ export default function ExpandableRateCard({
           }),
         });
 
+        if (response.status === 429) {
+          setErrorMessage("AI limit reached. Try again in an hour.");
+          return;
+        }
         if (!response.ok) throw new Error("Failed to fetch AI insights");
 
         const data: ActionPlanInsight = await response.json();
         setInsight(data);
       } catch (error) {
         console.error(error);
-        setIsError(true);
+        setErrorMessage("Failed to load plan. Try again.");
       } finally {
         setIsLoading(false);
       }
     }
   };
 
-  const isDisabled = !finalAmount || finalAmount <= 0;
   const isActiveOrLoading = isExpanded || isLoading;
   const roundedRate = Math.round(monthlyRate || 0);
+  const isDisabled = roundedRate <= 0;
 
   return (
     <div className="bg-surface border border-border-subtle p-4 sm:p-6 rounded-2xl flex flex-col relative overflow-hidden transition-colors hover:border">
@@ -125,10 +121,10 @@ export default function ExpandableRateCard({
                 </div>
               )}
 
-              {isError && (
+              {errorMessage && (
                 <div className="border-l-2 border-red-500 pl-3">
                   <p className="text-secondary text-xs">
-                    Failed to load plan. Try again.
+                    {errorMessage}
                   </p>
                 </div>
               )}
